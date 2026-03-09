@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Выпадающее меню — Жанры фильмов</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(145deg, #f0f2f5 0%, #e6e9f0 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+
+        .menu-container {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 32px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15), 0 6px 12px rgba(0, 0, 0, 0.1);
+            padding: 24px 20px;
+            width: 100%;
+            max-width: 380px;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+
+        h2 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            color: #1e293b;
+            padding-left: 12px;
+            margin-bottom: 16px;
+            border-left: 6px solid #3b82f6;
+        }
+
+        /* Основной список */
+        .catalog {
+            list-style: none;
+            background: transparent;
+        }
+
+        .catalog li {
+            margin: 4px 0;
+            border-radius: 16px;
+            transition: background 0.2s ease;
+        }
+
+        /* Стиль для заголовков категорий (элементы, у которых есть вложенный ul) */
+        .has-children {
+            font-weight: 600;
+            color: #0f172a;
+        }
+
+        /* Стиль для "конечных" пунктов (можно кликнуть как ссылка) */
+        .leaf-item {
+            font-weight: 400;
+            color: #334155;
+        }
+
+        /* Общий стиль для "кнопок" (элементов li, на которые кликаем) */
+        .menu-item {
+            display: block;
+            padding: 12px 16px;
+            border-radius: 14px;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+            transition: all 0.2s;
+            margin-bottom: 2px;
+            user-select: none;
+        }
+
+        .menu-item:hover {
+            background: white;
+            border-color: #b1c3db;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+            transform: translateY(-1px);
+        }
+
+        /* Вложенные списки изначально скрыты */
+        .catalog ul {
+            display: none;
+            list-style: none;
+            margin-left: 20px;  /* визуальный отступ */
+            margin-top: 6px;
+            border-left: 2px dashed #94a3b8;
+            padding-left: 12px;
+        }
+
+        /* Класс .open — для показа вложенного списка */
+        .catalog ul.open {
+            display: block;
+        }
+
+        /* Маленькая стрелочка, указывающая на наличие подменю */
+        .has-children .menu-item::after {
+            content: " ▶";
+            float: right;
+            font-size: 0.9rem;
+            opacity: 0.7;
+            transition: transform 0.2s;
+        }
+
+        /* При открытом родителе стрелка поворачивается */
+        .has-children.open > .menu-item::after {
+            transform: rotate(90deg);
+        }
+
+        /* Стиль для пунктов-ссылок (без детей) — добавляем иконку указателя */
+        .leaf-item .menu-item {
+            background: rgba(240, 246, 255, 0.5);
+        }
+
+        .leaf-item .menu-item:hover {
+            background: #dbeafe;
+            border-color: #3b82f6;
+        }
+
+        /* У ссылок (конечных) стрелочки нет, но добавим намёк, что это ссылка */
+        .leaf-item .menu-item::after {
+            content: " 🔗";
+            float: right;
+            font-size: 0.8rem;
+            opacity: 0.5;
+        }
+
+        /* Информационная панель внизу для демо */
+        .info-panel {
+            margin-top: 24px;
+            padding: 14px 18px;
+            background: #ffffffc0;
+            backdrop-filter: blur(8px);
+            border-radius: 24px;
+            font-size: 0.95rem;
+            border: 1px solid white;
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        .info-panel span {
+            background: #3b82f6;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .info-panel a {
+            color: #2563eb;
+            text-decoration: none;
+            border-bottom: 1px dashed #3b82f6;
+        }
+    </style>
+</head>
+<body>
+<div class="menu-container">
+    <h2>🎬 Жанры кино</h2>
+
+    <!-- Меню строится на простых списках ul/li.
+         Класс 'has-children' получают те li, внутри которых есть ul (подменю).
+         Класс 'leaf-item' — у пунктов без вложений.
+         При клике на пункт с классом 'has-children' мы переключаем класс 'open'
+         у этого li, что показывает/скрывает вложенный ul.
+         При клике на 'leaf-item' просто показываем сообщение "Переход по ссылке".
+    -->
+    <ul class="catalog" id="catalogMenu">
+        <!-- 1 уровень: Игровое кино (с детьми) -->
+        <li class="has-children" id="feature-films">
+            <div class="menu-item">🎭 Игровое кино</div>
+            <ul>
+                <li class="has-children">
+                    <div class="menu-item">🇷🇺 Отечественное</div>
+                    <ul>
+                        <li class="leaf-item"><div class="menu-item">🕵️ Детективы</div></li>
+                        <li class="leaf-item"><div class="menu-item">🚀 Фантастика</div></li>
+                        <li class="leaf-item"><div class="menu-item">🏹 Исторические</div></li>
+                        <li class="leaf-item"><div class="menu-item">😂 Комедии</div></li>
+                    </ul>
+                </li>
+                <li class="has-children">
+                    <div class="menu-item">🌍 Зарубежное</div>
+                    <ul>
+                        <li class="has-children">
+                            <div class="menu-item">🔍 Детективы</div>
+                            <ul>
+                                <li class="leaf-item"><div class="menu-item">Классические</div></li>
+                                <li class="leaf-item"><div class="menu-item">Нуар</div></li>
+                                <li class="leaf-item"><div class="menu-item">Полицейские</div></li>
+                            </ul>
+                        </li>
+                        <li class="has-children">
+                            <div class="menu-item">👽 Научная фантастика</div>
+                            <ul>
+                                <li class="leaf-item"><div class="menu-item">Космос</div></li>
+                                <li class="leaf-item"><div class="menu-item">Киберпанк</div></li>
+                                <li class="leaf-item"><div class="menu-item">Постапокалипсис</div></li>
+                            </ul>
+                        </li>
+                        <li class="leaf-item"><div class="menu-item">⚔️ Исторические</div></li>
+                    </ul>
+                </li>
+            </ul>
+        </li>
+
+        <!-- 1 уровень: Документальное кино (с детьми) -->
+        <li class="has-children" id="doc-films">
+            <div class="menu-item">📽️ Документальное</div>
+            <ul>
+                <li class="leaf-item"><div class="menu-item">🔬 Научные</div></li>
+                <li class="leaf-item"><div class="menu-item">🌿 Природа</div></li>
+                <li class="leaf-item"><div class="menu-item">📜 История</div></li>
+                <li class="has-children">
+                    <div class="menu-item">🎤 Биографии</div>
+                    <ul>
+                        <li class="leaf-item"><div class="menu-item">Музыканты</div></li>
+                        <li class="leaf-item"><div class="menu-item">Учёные</div></li>
+                    </ul>
+                </li>
+            </ul>
+        </li>
+
+        <!-- 1 уровень: Анимация (без детей, но добавим один вложенный чтобы показать пустоту? Нет, пусть будет просто ссылкой -->
+        <li class="leaf-item">
+            <div class="menu-item">✨ Анимация</div>
+        </li>
+    </ul>
+
+    <div class="info-panel" id="infoPanel">
+        <span>i</span>
+        <div id="message">👆 Кликните по пункту, чтобы развернуть или «перейти».</div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // Находим корневой список
+        const menu = document.getElementById('catalogMenu');
+        const messageEl = document.getElementById('message');
+
+        // Обработчик кликов по меню (делегирование)
+        menu.addEventListener('click', function(event) {
+            // Ищем ближайший элемент .menu-item, по которому реально кликнули
+            const menuItem = event.target.closest('.menu-item');
+            if (!menuItem) return; // клик не по пункту
+
+            // Находим родительский li (элемент списка), которому принадлежит пункт
+            const parentLi = menuItem.closest('li');
+            if (!parentLi) return;
+
+            // Проверяем, есть ли внутри этого li вложенный список ul
+            const childUl = parentLi.querySelector(':scope > ul'); // только непосредственный вложенный список
+
+            if (childUl) {
+                // У пункта ЕСТЬ дети — разворачиваем / сворачиваем
+                // Переключаем класс 'open' у родительского li
+                parentLi.classList.toggle('open');
+
+                // Переключим отображение через класс open у самого childUl (чтобы работало)
+                if (parentLi.classList.contains('open')) {
+                    childUl.classList.add('open');
+                } else {
+                    childUl.classList.remove('open');
+                }
+
+                // Обновим сообщение в информационной панели
+                const itemName = menuItem.innerText.trim().replace(/[▶🔗]/g, '').trim(); // убираем иконки
+                if (parentLi.classList.contains('open')) {
+                    messageEl.innerText = `📂 Развернули категорию «${itemName}»`;
+                } else {
+                    messageEl.innerText = `📁 Свернули категорию «${itemName}»`;
+                }
+            } else {
+                // У пункта НЕТ детей — это ссылка. Показываем сообщение.
+                const itemName = menuItem.innerText.trim().replace(/[▶🔗]/g, '').trim();
+                messageEl.innerText = `🔗 Переход по ссылке: «${itemName}» (демо-режим)`;
+                // Дополнительно можно подсветить, что ссылка активна
+                menuItem.style.backgroundColor = '#bfdbfe';
+                setTimeout(() => {
+                    menuItem.style.backgroundColor = ''; // сброс через 200мс
+                }, 200);
+            }
+
+            // Предотвращаем всплытие, чтобы случайно не закрыть что-то ещё
+            event.stopPropagation();
+        });
+
+        // Дополнительно: инициализируем состояние — все подменю скрыты (по умолчанию ul скрыты)
+        // Но если вдруг в html какие-то классы open уже были — сбросим их для чистоты.
+        const allSubmenus = menu.querySelectorAll('ul');
+        allSubmenus.forEach(ul => ul.classList.remove('open'));
+        const openParents = menu.querySelectorAll('li.open');
+        openParents.forEach(li => li.classList.remove('open'));
+
+        // Но для удобства можно сразу открыть первый уровень? Оставим всё закрытым.
+        // Пользователь сам кликает.
+
+        // Косметика: при наведении на has-children показываем подсказку, что это раскрывашка
+    })();
+</script>
+</body>
+</html>
